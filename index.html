@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>카풀 체크</title>
+<meta name="theme-color" content="#F4F3EF">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root{
+    --bg:#F4F3EF; --card:#FFFFFF; --ink:#1D1D1F; --sub:#86868B; --line:#E8E6E0; --soft:#F8F7F4;
+    --drv:#3D6BE0; --rid:#E4863A;
+    --ok:#1F9D63; --ok-bg:#E6F5ED; --no:#D9534F; --no-bg:#FBECEB; --wait:#B9B5AC; --wait-bg:#F1EFEA;
+    --r:6px; --shadow:0 0 0 1px var(--line);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;background:var(--bg);color:var(--ink);letter-spacing:-.01em;line-height:1.45;-webkit-font-smoothing:antialiased}
+  button,input{font:inherit;color:inherit}
+  button{cursor:pointer;border:0;background:none}
+  .app{max-width:980px;margin:0 auto;padding:20px 16px calc(40px + env(safe-area-inset-bottom))}
+
+  /* header */
+  .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .brand{display:flex;align-items:center;gap:10px}
+  .logo{width:38px;height:38px;border-radius:6px;background:var(--ink);display:grid;place-items:center}
+  .logo svg{width:22px;height:22px}
+  h1{font-size:19px;font-weight:800;letter-spacing:-.03em}
+  .names{font-size:12.5px;color:var(--sub);margin-top:1px}
+  .me-btn{display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:4px;background:var(--card);box-shadow:var(--shadow);font-size:13px;font-weight:600}
+  .me-btn i{width:8px;height:8px;border-radius:1px}
+
+  /* today */
+  .hero{background:var(--ink);color:#fff;border-radius:var(--r);padding:18px 20px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+  .hero .eyebrow{font-size:12px;opacity:.6;font-weight:500}
+  .hero .state{font-size:22px;font-weight:800;letter-spacing:-.03em;margin-top:2px;display:flex;align-items:center;gap:8px}
+  .hero .state .dot{width:10px;height:10px;border-radius:1px}
+  .hero .deadline{font-size:13px;opacity:.75;margin-top:4px}
+  .hero .deadline b{opacity:1;color:#FFD27A;font-weight:700}
+  .hero .go{padding:11px 16px;border-radius:4px;background:#fff;color:var(--ink);font-weight:700;font-size:14px;white-space:nowrap}
+  .hero .go.done{background:rgba(255,255,255,.12);color:#fff}
+
+  /* layout */
+  .grid{display:grid;gap:16px}
+  @media(min-width:820px){.grid{grid-template-columns:1.15fr 1fr;align-items:start}.dayp{position:sticky;top:16px}}
+  .panel{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:18px}
+
+  /* calendar */
+  .cal-head{display:flex;align-items:center;justify-content:space-between}
+  .cal-head h2{font-size:18px;font-weight:800;letter-spacing:-.03em}
+  .nav{width:34px;height:34px;border-radius:4px;display:grid;place-items:center;font-size:18px;color:var(--sub)}
+  .nav:hover{background:var(--soft)}
+  .cal-sub{display:flex;justify-content:space-between;align-items:center;margin:4px 0 14px;font-size:13px;color:var(--sub)}
+  .cal-sub b{color:var(--ok)}
+  .chip-btn{font-size:12px;font-weight:600;padding:5px 10px;border-radius:3px;background:var(--card);border:1px solid var(--line);color:var(--ink)}
+  .dow,.days{display:grid;grid-template-columns:repeat(7,1fr)}
+  .days{gap:1px;background:var(--line);border:1px solid var(--line)}
+  .dow{margin-bottom:6px}
+  .dow span{text-align:center;font-size:11.5px;color:var(--sub);font-weight:600}
+  .dow span:first-child{color:var(--no)} .dow span:last-child{color:var(--drv)}
+  .days{grid-auto-rows:62px}
+  .cell{position:relative;height:100%;min-width:0;overflow:hidden;border-radius:0;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:7px 2px 7px;transition:transform .1s, box-shadow .15s}
+  @media(min-width:820px){.days{grid-auto-rows:70px}}
+  .cell:hover{background:var(--soft)}
+  .cell.blank{background:var(--card);pointer-events:none}
+  .cell .num{font-size:13.5px;font-weight:700;height:22px;min-width:22px;display:flex;align-items:center;justify-content:center;border-radius:2px;padding:0 3px}
+  .cell.sun .num{color:var(--no)} .cell.sat .num{color:var(--drv)}
+  .cell.past{opacity:.5}
+  .cell.ok{background:var(--ok-bg)}
+  .cell.ok::before{content:'';position:absolute;left:0;top:0;right:0;height:2px;background:var(--ok)}
+  .cell.today .num{background:var(--ink);color:#fff}
+  .cell.sel{box-shadow:0 0 0 2px var(--ink) inset;z-index:1}
+  .marks{display:flex;gap:3px;flex:none}
+  .mk{flex:none;width:17px;height:17px;border-radius:2px;font-style:normal;font-size:9.5px;font-weight:700;display:grid;place-items:center;background:#fff;color:var(--wait);border:1px solid var(--line)}
+  .mk.yes{background:var(--ok);color:#fff;border-color:var(--ok)}
+  .mk.no{background:var(--no);color:#fff;border-color:var(--no)}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px;font-size:11.5px;color:var(--sub)}
+  .legend span{display:flex;align-items:center;gap:5px}
+  .legend .mk{width:14px;height:14px;font-size:8px}
+
+  /* day panel */
+  .day-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:12px}
+  .day-head .eyebrow{font-size:12px;color:var(--sub);font-weight:500}
+  .day-head h3{font-size:20px;font-weight:800;letter-spacing:-.03em}
+  .pill{font-size:12px;font-weight:700;padding:5px 9px;border-radius:3px;white-space:nowrap}
+  .pill.ok{background:var(--ok-bg);color:var(--ok)}
+  .pill.no{background:var(--no-bg);color:var(--no)}
+  .pill.wait,.pill.none{background:var(--wait-bg);color:#77736A}
+  .notice{font-size:12.5px;background:#FFF6E5;color:#8A5A00;padding:9px 12px;border-radius:3px;margin-bottom:12px;border-left:3px solid #E8A33A}
+  .notice.gray{background:var(--soft);color:var(--sub);border-left-color:var(--wait)}
+  .pcard{border:1px solid var(--line);border-radius:4px;padding:15px;margin-top:10px}
+  .pcard.mine{border-color:var(--ink);background:var(--card)}
+  .pcard header{display:flex;align-items:center;gap:7px;margin-bottom:12px}
+  .pcard header .rd{width:9px;height:9px;border-radius:1px}
+  .pcard header b{font-size:14px}
+  .pcard header .who{font-size:13px;color:var(--sub)}
+  .tag{margin-left:auto;font-size:11px;font-weight:700;padding:3px 7px;border-radius:2px;background:var(--ink);color:#fff}
+  .tag.late{background:#FFE7C2;color:#8A5A00}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .seg button{padding:13px 8px;border-radius:4px;background:#fff;border:1.5px solid var(--line);font-weight:700;font-size:15px;transition:all .12s}
+  .seg button.on.yes{background:var(--ok);border-color:var(--ok);color:#fff}
+  .seg button.on.no{background:var(--no);border-color:var(--no);color:#fff}
+  .seg button:disabled{cursor:default;opacity:.55}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 8px}
+  .chips button{font-size:12.5px;padding:6px 10px;border-radius:3px;background:#fff;border:1px solid var(--line);color:#55524C}
+  .chips button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .reason{width:100%;padding:12px 13px;border-radius:4px;border:1.5px solid var(--line);background:#fff;font-size:15px;outline:none}
+  .reason:focus{border-color:var(--ink)}
+  .save{width:100%;margin-top:10px;padding:14px;border-radius:4px;background:var(--ink);color:#fff;font-weight:700;font-size:15px;transition:opacity .15s}
+  .save:disabled{opacity:.25;cursor:default}
+  .meta{font-size:11.5px;color:var(--sub);margin-top:9px}
+  .big{font-size:20px;font-weight:800;letter-spacing:-.03em;display:flex;align-items:center;gap:8px}
+  .big .dot{width:10px;height:10px;border-radius:1px}
+  .big.yes{color:var(--ok)} .big.yes .dot{background:var(--ok)}
+  .big.no{color:var(--no)} .big.no .dot{background:var(--no)}
+  .big.none{color:var(--wait);font-size:16px;font-weight:700}
+  .big.none .dot{background:var(--wait)}
+  .reason-view{margin-top:8px;font-size:14px;background:var(--soft);padding:9px 12px;border-radius:2px;border-left:3px solid var(--line);color:#4A4741}
+
+  .foot{text-align:center;font-size:11.5px;color:var(--sub);margin-top:20px}
+  .foot .demo{color:#8A5A00}
+
+  /* toast */
+  .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:11px 18px;border-radius:4px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:all .25s;z-index:30;white-space:nowrap}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast.err{background:var(--no)}
+
+  /* role picker */
+  .overlay{position:fixed;inset:0;background:rgba(29,29,31,.45);backdrop-filter:blur(4px);display:none;align-items:flex-end;justify-content:center;z-index:20;padding:16px}
+  @media(min-width:600px){.overlay{align-items:center}}
+  .overlay.show{display:flex}
+  .sheet{background:var(--card);border-radius:8px;padding:24px 20px 20px;width:100%;max-width:380px}
+  .sheet h4{font-size:19px;font-weight:800;letter-spacing:-.03em}
+  .sheet p{font-size:13.5px;color:var(--sub);margin:4px 0 16px}
+  .role-opt{width:100%;display:flex;align-items:center;gap:12px;padding:15px;border-radius:4px;border:1.5px solid var(--line);margin-bottom:8px;text-align:left}
+  .role-opt:hover{border-color:var(--ink)}
+  .role-opt .ic{width:40px;height:40px;border-radius:4px;display:grid;place-items:center;color:#fff;font-weight:800}
+  .role-opt b{display:block;font-size:15px} .role-opt small{color:var(--sub);font-size:12.5px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14M5 17a2 2 0 1 1-4 0v-4l2.2-5.2A2 2 0 0 1 5 6.5h14a2 2 0 0 1 1.8 1.3L23 13v4a2 2 0 1 1-4 0"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg></div>
+      <div><h1>카풀 체크</h1><p class="names" id="names"></p></div>
+    </div>
+    <button class="me-btn" id="meBtn"></button>
+  </header>
+
+  <section class="hero" id="today"></section>
+
+  <main class="grid">
+    <section class="panel">
+      <div class="cal-head">
+        <button class="nav" id="prev" aria-label="이전 달">‹</button>
+        <h2 id="monthTitle"></h2>
+        <button class="nav" id="next" aria-label="다음 달">›</button>
+      </div>
+      <div class="cal-sub"><span id="monthStat"></span><button class="chip-btn" id="goToday">오늘</button></div>
+      <div class="dow"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+      <div class="days" id="days"></div>
+      <div class="legend">
+        <span><i class="mk yes">운</i>가능</span>
+        <span><i class="mk no">운</i>불가</span>
+        <span><i class="mk">운</i>미입력</span>
+        <span>운 = 운전자 · 탑 = 탑승자</span>
+      </div>
+    </section>
+
+    <section class="panel dayp" id="dayPanel"></section>
+  </main>
+
+  <p class="foot" id="foot"></p>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="overlay" id="rolePick">
+  <div class="sheet">
+    <h4>누구로 들어왔나요?</h4>
+    <p>이 기기에서 기억해둘게요. 나중에 오른쪽 위에서 바꿀 수 있어요.</p>
+    <button class="role-opt" data-role="driver"><span class="ic" style="background:var(--drv)">운</span><span><b id="optDriver"></b><small>운전자 · 태워줄 수 있는지 남겨요</small></span></button>
+    <button class="role-opt" data-role="rider"><span class="ic" style="background:var(--rid)">탑</span><span><b id="optRider"></b><small>탑승자 · 탈 건지 남겨요</small></span></button>
+  </div>
+</div>
+
+<script>
+/* ===================== 설정 ===================== */
+const CONFIG = {
+  // 파이어베이스 콘솔 > 프로젝트 설정 > 내 앱 에서 복사한 firebaseConfig 를 붙여넣기
+  // null 로 두면 데모 모드 (이 기기에만 저장)
+  FIREBASE: null,
+  DRIVER_NAME: '운전자',   // 예: '민지'
+  RIDER_NAME: '탑승자',    // 예: '서연 대리님'
+  DEADLINE_HOUR: 16,      // 매일 응답 마감 시각 (16 = 오후 4시)
+};
+/* ================================================= */
+
+const ROLES = {
+  driver:{ label:'운전자', name:CONFIG.DRIVER_NAME, yes:'운행해요', no:'운행 안 해요', short:'운', color:'var(--drv)' },
+  rider: { label:'탑승자', name:CONFIG.RIDER_NAME,  yes:'탈게요',   no:'안 타요',     short:'탑', color:'var(--rid)' },
+};
+const CHIPS = ['연차','재택','외근','야근','병원','개인 일정'];
+const DOW = ['일','월','화','수','목','금','토'];
+
+const store = {
+  get(k){ try{ return localStorage.getItem(k) }catch(e){ return null } },
+  set(k,v){ try{ localStorage.setItem(k,v) }catch(e){} },
+};
+
+let me = store.get('carpool.role');
+let entries = {};            // { 'YYYY-MM-DD': { driver:{...}, rider:{...} } }
+let view = new Date(); view.setDate(1);
+let selected = todayStr();
+let draft = null;            // { date, status, reason, dirty }
+let saving = false;
+let lastSync = null;
+
+/* ---------- utils ---------- */
+function pad(n){ return String(n).padStart(2,'0') }
+function ymd(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()) }
+function todayStr(){ return ymd(new Date()) }
+function parse(s){ const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d) }
+function fmtDate(s){ const d=parse(s); return `${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})` }
+function fmtTime(iso){ if(!iso) return ''; const d=new Date(iso); if(isNaN(d)) return ''; return `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}` }
+function isPast(s){ return s < todayStr() }
+function afterDeadline(){ return new Date().getHours() >= CONFIG.DEADLINE_HOUR }
+function esc(s){ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])) }
+function other(r){ return r==='driver' ? 'rider' : 'driver' }
+function get(date, role){ return (entries[date]||{})[role] || null }
+
+function combined(date){
+  const d = get(date,'driver')?.status, r = get(date,'rider')?.status;
+  if(d==='no' && r==='no') return { key:'no', text:'둘 다 쉬는 날' };
+  if(d==='no') return { key:'no', text:'운행 없음' };
+  if(r==='no') return { key:'no', text:'탑승 안 함' };
+  if(d==='yes' && r==='yes') return { key:'ok', text:'카풀 확정' };
+  if(d) return { key:'wait', text:`${ROLES.rider.name} 응답 대기` };
+  if(r) return { key:'wait', text:`${ROLES.driver.name} 응답 대기` };
+  return { key:'none', text:'아직 응답 없음' };
+}
+
+/* ---------- api (Firebase Firestore) ---------- */
+const FB_VER = '11.0.2';
+let fb = null; // { db, doc, setDoc }
+
+function applyList(list){
+  const next = {};
+  list.forEach(x => { if(!x || !x.status) return; (next[x.date] ||= {})[x.role] = x; });
+  entries = next; lastSync = new Date();
+  if(draft && !draft.dirty) draft = null;
+  render();
+}
+
+async function connect(){
+  if(!CONFIG.FIREBASE){
+    applyList(JSON.parse(store.get('carpool.demo') || '[]'));
+    return;
+  }
+  try{
+    const [{ initializeApp }, { getFirestore, collection, doc, setDoc, onSnapshot }] = await Promise.all([
+      import(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-app.js`),
+      import(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-firestore.js`),
+    ]);
+    const db = getFirestore(initializeApp(CONFIG.FIREBASE));
+    fb = { db, doc, setDoc };
+    // 실시간 구독: 상대방이 저장하면 바로 반영
+    onSnapshot(collection(db, 'carpool'),
+      snap => applyList(snap.docs.map(d => d.data())),
+      () => { toast('불러오지 못했어요. 잠시 후 다시 시도해요', true); renderFoot(true); });
+  }catch(e){
+    toast('서버에 연결하지 못했어요', true); renderFoot(true);
+  }
+}
+
+async function saveItem(item){
+  if(!CONFIG.FIREBASE){
+    const arr = JSON.parse(store.get('carpool.demo') || '[]').filter(x => !(x.date===item.date && x.role===item.role));
+    arr.push(item); store.set('carpool.demo', JSON.stringify(arr)); return;
+  }
+  if(!fb) throw new Error('not connected');
+  await fb.setDoc(fb.doc(fb.db, 'carpool', `${item.date}_${item.role}`), item);
+}
+
+/* ---------- render ---------- */
+function render(){ renderHeader(); renderToday(); renderCal(); renderDay(); renderFoot(); }
+
+function renderHeader(){
+  document.getElementById('names').textContent = `${ROLES.driver.name} 🚗 ${ROLES.rider.name}`;
+  const b = document.getElementById('meBtn');
+  b.innerHTML = me ? `<i style="background:${ROLES[me].color}"></i>나: ${esc(ROLES[me].name)}` : '역할 선택';
+}
+
+function renderToday(){
+  const t = todayStr(), c = combined(t);
+  const dotColor = {ok:'var(--ok)', no:'var(--no)', wait:'#FFD27A', none:'#6E6E73'}[c.key];
+  let dl;
+  if(afterDeadline()){
+    dl = `오늘 응답은 ${CONFIG.DEADLINE_HOUR}시에 마감됐어요`;
+  }else{
+    const end = new Date(); end.setHours(CONFIG.DEADLINE_HOUR,0,0,0);
+    const mins = Math.max(0, Math.ceil((end - new Date())/60000));
+    const h = Math.floor(mins/60), m = mins%60;
+    dl = `${CONFIG.DEADLINE_HOUR}시 마감까지 <b>${h?h+'시간 ':''}${m}분</b> 남았어요`;
+  }
+  const mine = me && get(t, me);
+  const btn = !me ? '' : mine
+    ? `<button class="go done" data-go="${t}">내 응답: ${esc(ROLES[me][mine.status])}</button>`
+    : `<button class="go" data-go="${t}">오늘 응답 남기기</button>`;
+  document.getElementById('today').innerHTML = `
+    <div>
+      <p class="eyebrow">오늘 · ${fmtDate(t)}</p>
+      <p class="state"><span class="dot" style="background:${dotColor}"></span>${esc(c.text)}</p>
+      <p class="deadline">${dl}</p>
+    </div>${btn}`;
+}
+
+function renderCal(){
+  const y = view.getFullYear(), m = view.getMonth();
+  document.getElementById('monthTitle').textContent = `${y}년 ${m+1}월`;
+  const offset = new Date(y,m,1).getDay(), n = new Date(y,m+1,0).getDate(), t = todayStr();
+  let html = '', okCount = 0;
+  for(let i=0;i<offset;i++) html += '<div class="cell blank"></div>';
+  for(let d=1; d<=n; d++){
+    const s = ymd(new Date(y,m,d)), dow = new Date(y,m,d).getDay(), c = combined(s);
+    if(c.key==='ok') okCount++;
+    const mk = r => { const st = get(s,r)?.status; return `<i class="mk ${st||''}">${ROLES[r].short}</i>`; };
+    const cls = ['cell', c.key, s===t?'today':'', s===selected?'sel':'', dow===0?'sun':'', dow===6?'sat':'', isPast(s)?'past':''].join(' ');
+    html += `<button class="${cls}" data-date="${s}" aria-label="${fmtDate(s)} ${c.text}"><span class="num">${d}</span><span class="marks">${mk('driver')}${mk('rider')}</span></button>`;
+  }
+  const tail = (7 - (offset+n)%7) % 7;
+  for(let i=0;i<tail;i++) html += '<div class="cell blank"></div>';
+  document.getElementById('days').innerHTML = html;
+  document.getElementById('monthStat').innerHTML = `이번 달 카풀 <b>${okCount}일</b>`;
+}
+
+function myCard(date){
+  const R = ROLES[me], saved = get(date, me), past = isPast(date);
+  if(!draft || draft.date !== date) draft = { date, status: saved?.status || '', reason: saved?.reason || '', dirty:false };
+  const dis = past ? 'disabled' : '';
+  const chips = CHIPS.map(c => `<button data-chip="${c}" class="${draft.reason===c?'on':''}" ${dis}>${c}</button>`).join('');
+  return `
+  <article class="pcard mine">
+    <header><span class="rd" style="background:${R.color}"></span><b>${R.label}</b><span class="who">${esc(R.name)}</span><span class="tag">나</span></header>
+    <div class="seg">
+      <button data-st="yes" class="yes ${draft.status==='yes'?'on':''}" ${dis}>${R.yes}</button>
+      <button data-st="no" class="no ${draft.status==='no'?'on':''}" ${dis}>${R.no}</button>
+    </div>
+    ${past ? '' : `
+    <div class="chips">${chips}</div>
+    <input class="reason" id="reason" maxlength="40" placeholder="간단한 사유 (선택)" value="${esc(draft.reason)}">
+    <button class="save" id="saveBtn" ${(!draft.status || !draft.dirty || saving)?'disabled':''}>${saving?'저장 중…':(saved?'변경 저장하기':'저장하기')}</button>`}
+    ${saved ? `<p class="meta">${fmtTime(saved.updatedAt)} 저장${saved.late?' · 마감 후 변경':''}</p>` : (past?'<p class="meta">응답을 남기지 않았어요</p>':'')}
+    ${past && saved?.reason ? `<p class="reason-view">${esc(saved.reason)}</p>` : ''}
+  </article>`;
+}
+
+function otherCard(date, role){
+  const R = ROLES[role], e = get(date, role);
+  return `
+  <article class="pcard">
+    <header><span class="rd" style="background:${R.color}"></span><b>${R.label}</b><span class="who">${esc(R.name)}</span>${e?.late?'<span class="tag late">마감 후 변경</span>':''}</header>
+    ${e ? `<p class="big ${e.status}"><span class="dot"></span>${R[e.status]}</p>` : `<p class="big none"><span class="dot"></span>아직 응답 전이에요</p>`}
+    ${e?.reason ? `<p class="reason-view">${esc(e.reason)}</p>` : ''}
+    ${e ? `<p class="meta">${fmtTime(e.updatedAt)} 남김</p>` : ''}
+  </article>`;
+}
+
+function renderDay(){
+  const date = selected, c = combined(date), p = document.getElementById('dayPanel');
+  let notice = '';
+  if(isPast(date)) notice = '<p class="notice gray">지난 날짜는 볼 수만 있어요</p>';
+  else if(date === todayStr() && afterDeadline()) notice = `<p class="notice">${CONFIG.DEADLINE_HOUR}시 마감이 지났어요. 지금 바꾸면 ‘마감 후 변경’으로 표시돼요</p>`;
+  const cards = me ? myCard(date) + otherCard(date, other(me)) : otherCard(date,'driver') + otherCard(date,'rider');
+  p.innerHTML = `
+    <div class="day-head">
+      <div><p class="eyebrow">${date===todayStr()?'오늘':'선택한 날'}</p><h3>${fmtDate(date)}</h3></div>
+      <span class="pill ${c.key}">${esc(c.text)}</span>
+    </div>${notice}${cards}`;
+}
+
+function renderFoot(err){
+  const f = document.getElementById('foot');
+  const demo = !CONFIG.FIREBASE ? ' · <span class="demo">데모 모드 (이 기기에만 저장돼요)</span>' : '';
+  f.innerHTML = err ? '연결에 문제가 있어요' + demo
+    : (lastSync ? (CONFIG.FIREBASE ? '실시간 연결됨' : '저장됨') : '불러오는 중…') + demo;
+}
+
+/* ---------- actions ---------- */
+function selectDate(s, scroll){
+  selected = s;
+  const d = parse(s);
+  if(d.getFullYear()!==view.getFullYear() || d.getMonth()!==view.getMonth()){ view = new Date(d.getFullYear(), d.getMonth(), 1); }
+  renderCal(); renderDay();
+  if(scroll && window.innerWidth < 820) document.getElementById('dayPanel').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+async function save(){
+  if(!draft || !draft.status || saving) return;
+  const item = {
+    date: draft.date, role: me, status: draft.status,
+    reason: (draft.reason||'').trim().slice(0,40),
+    updatedAt: new Date().toISOString(),
+    late: draft.date === todayStr() && afterDeadline(),
+  };
+  saving = true; renderDay();
+  try{
+    await saveItem(item);
+    (entries[item.date] ||= {})[me] = item;
+    draft = null; saving = false;
+    render(); toast('저장했어요');
+  }catch(e){
+    saving = false; renderDay(); toast('저장에 실패했어요. 다시 눌러주세요', true);
+  }
+}
+
+let toastTimer;
+function toast(msg, err){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast show' + (err?' err':'');
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=> t.className = 'toast', 2200);
+}
+
+function openRole(){ document.getElementById('rolePick').classList.add('show'); }
+
+/* ---------- events ---------- */
+document.getElementById('days').addEventListener('click', e => {
+  const b = e.target.closest('[data-date]'); if(b) selectDate(b.dataset.date, true);
+});
+document.getElementById('today').addEventListener('click', e => {
+  const b = e.target.closest('[data-go]'); if(b) selectDate(b.dataset.go, true);
+});
+document.getElementById('prev').onclick = () => { view = new Date(view.getFullYear(), view.getMonth()-1, 1); renderCal(); };
+document.getElementById('next').onclick = () => { view = new Date(view.getFullYear(), view.getMonth()+1, 1); renderCal(); };
+document.getElementById('goToday').onclick = () => selectDate(todayStr());
+document.getElementById('meBtn').onclick = openRole;
+
+document.getElementById('dayPanel').addEventListener('click', e => {
+  if(!draft) return;
+  const st = e.target.closest('[data-st]'), ch = e.target.closest('[data-chip]');
+  if(st){ draft.status = st.dataset.st; draft.dirty = true; renderDay(); }
+  else if(ch){ draft.reason = draft.reason===ch.dataset.chip ? '' : ch.dataset.chip; draft.dirty = true; renderDay(); }
+  else if(e.target.id === 'saveBtn'){ save(); }
+});
+document.getElementById('dayPanel').addEventListener('input', e => {
+  if(e.target.id === 'reason' && draft){
+    draft.reason = e.target.value; draft.dirty = true;
+    const sb = document.getElementById('saveBtn'); if(sb) sb.disabled = !draft.status || saving;
+    document.querySelectorAll('[data-chip]').forEach(c => c.classList.toggle('on', c.dataset.chip === draft.reason));
+  }
+});
+document.getElementById('dayPanel').addEventListener('keydown', e => {
+  if(e.target.id === 'reason' && e.key === 'Enter'){ e.preventDefault(); save(); }
+});
+document.getElementById('rolePick').addEventListener('click', e => {
+  const b = e.target.closest('[data-role]');
+  if(b){ me = b.dataset.role; store.set('carpool.role', me); draft = null; }
+  if(b || e.target.id === 'rolePick'){ if(me) e.currentTarget.classList.remove('show'); render(); }
+});
+document.getElementById('optDriver').textContent = CONFIG.DRIVER_NAME;
+document.getElementById('optRider').textContent = CONFIG.RIDER_NAME;
+
+setInterval(renderToday, 30000);
+
+/* ---------- start ---------- */
+if(!me) openRole();
+render();
+connect();
+</script>
+</body>
+</html>
