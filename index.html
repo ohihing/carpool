@@ -117,6 +117,15 @@
   .big.none .dot{background:var(--wait)}
   .reason-view{margin-top:8px;font-size:14px;background:var(--soft);padding:9px 12px;border-radius:2px;border-left:3px solid var(--line);color:#4A4741}
 
+  .meta-row{display:flex;justify-content:space-between;align-items:center;margin-top:9px}
+  .meta-row .meta{margin-top:0}
+  .link-btn{font-size:12px;font-weight:600;color:var(--sub);text-decoration:underline;text-underline-offset:3px;padding:2px 0}
+  .link-btn:hover{color:var(--no)}
+  .clear-all{display:block;width:100%;margin-top:14px;padding:11px;border:1px solid var(--line);border-radius:4px;font-size:12.5px;font-weight:600;color:var(--sub);background:var(--card)}
+  .clear-all:hover{border-color:var(--no);color:var(--no)}
+  .confirm-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+  .confirm-btns button{padding:13px;border-radius:4px;font-weight:700;font-size:15px;border:1.5px solid var(--line)}
+  .confirm-btns .danger{background:var(--no);border-color:var(--no);color:#fff}
   .foot{text-align:center;font-size:11.5px;color:var(--sub);margin-top:20px}
   .foot .demo{color:#8A5A00}
 
@@ -166,6 +175,7 @@
         <span><i class="mk">운</i>미입력</span>
         <span>운 = 운전자 · 탑 = 탑승자</span>
       </div>
+      <button class="clear-all" id="clearAll">이번 달 내 응답 전체 취소</button>
     </section>
 
     <section class="panel dayp" id="dayPanel"></section>
@@ -182,6 +192,14 @@
     <p>이 기기에서 기억해둘게요. 나중에 오른쪽 위에서 바꿀 수 있어요.</p>
     <button class="role-opt" data-role="driver"><span class="ic" style="background:var(--drv)">운</span><span><b id="optDriver"></b><small>운전자 · 태워줄 수 있는지 남겨요</small></span></button>
     <button class="role-opt" data-role="rider"><span class="ic" style="background:var(--rid)">탑</span><span><b id="optRider"></b><small>탑승자 · 탈 건지 남겨요</small></span></button>
+  </div>
+</div>
+
+<div class="overlay" id="confirmBox">
+  <div class="sheet">
+    <h4 id="confirmTitle"></h4>
+    <p id="confirmText"></p>
+    <div class="confirm-btns"><button id="confirmNo">그만두기</button><button class="danger" id="confirmYes">지우기</button></div>
   </div>
 </div>
 
@@ -264,12 +282,12 @@ async function connect(){
     return;
   }
   try{
-    const [{ initializeApp }, { getFirestore, collection, doc, setDoc, onSnapshot }] = await Promise.all([
+    const [{ initializeApp }, { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot }] = await Promise.all([
       import(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-app.js`),
       import(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-firestore.js`),
     ]);
     const db = getFirestore(initializeApp(CONFIG.FIREBASE));
-    fb = { db, doc, setDoc };
+    fb = { db, doc, setDoc, deleteDoc };
     // 실시간 구독: 상대방이 저장하면 바로 반영
     onSnapshot(collection(db, 'carpool'),
       snap => applyList(snap.docs.map(d => d.data())),
@@ -288,8 +306,18 @@ async function saveItem(item){
   await fb.setDoc(fb.doc(fb.db, 'carpool', `${item.date}_${item.role}`), item);
 }
 
+async function removeItems(list){
+  if(!list.length) return;
+  if(!CONFIG.FIREBASE){
+    const arr = JSON.parse(store.get('carpool.demo') || '[]').filter(x => !list.some(y => y.date===x.date && y.role===x.role));
+    store.set('carpool.demo', JSON.stringify(arr)); return;
+  }
+  if(!fb) throw new Error('not connected');
+  await Promise.all(list.map(x => fb.deleteDoc(fb.doc(fb.db, 'carpool', `${x.date}_${x.role}`))));
+}
+
 /* ---------- render ---------- */
-function render(){ renderHeader(); renderToday(); renderCal(); renderDay(); renderFoot(); }
+function render(){ renderHeader(); renderToday(); renderCal(); renderDay(); renderFoot(); renderClearBtn(); }
 
 function renderHeader(){
   document.getElementById('names').textContent = `${ROLES.driver.name} 🚗 ${ROLES.rider.name}`;
@@ -356,7 +384,7 @@ function myCard(date){
     <div class="chips">${chips}</div>
     <input class="reason" id="reason" maxlength="40" placeholder="간단한 사유 (선택)" value="${esc(draft.reason)}">
     <button class="save" id="saveBtn" ${(!draft.status || !draft.dirty || saving)?'disabled':''}>${saving?'저장 중…':(saved?'변경 저장하기':'저장하기')}</button>`}
-    ${saved ? `<p class="meta">${fmtTime(saved.updatedAt)} 저장${saved.late?' · 마감 후 변경':''}</p>` : (past?'<p class="meta">응답을 남기지 않았어요</p>':'')}
+    ${saved ? `<div class="meta-row"><p class="meta">${fmtTime(saved.updatedAt)} 저장${saved.late?' · 마감 후 변경':''}</p>${past?'':'<button class="link-btn" id="cancelOne">응답 취소</button>'}</div>` : (past?'<p class="meta">응답을 남기지 않았어요</p>':'')}
     ${past && saved?.reason ? `<p class="reason-view">${esc(saved.reason)}</p>` : ''}
   </article>`;
 }
@@ -385,6 +413,12 @@ function renderDay(){
     </div>${notice}${cards}`;
 }
 
+function renderClearBtn(){
+  const b = document.getElementById('clearAll');
+  b.style.display = me ? '' : 'none';
+  b.textContent = `${view.getMonth()+1}월 내 응답 전체 취소`;
+}
+
 function renderFoot(err){
   const f = document.getElementById('foot');
   const demo = !CONFIG.FIREBASE ? ' · <span class="demo">데모 모드 (이 기기에만 저장돼요)</span>' : '';
@@ -397,7 +431,7 @@ function selectDate(s, scroll){
   selected = s;
   const d = parse(s);
   if(d.getFullYear()!==view.getFullYear() || d.getMonth()!==view.getMonth()){ view = new Date(d.getFullYear(), d.getMonth(), 1); }
-  renderCal(); renderDay();
+  renderCal(); renderDay(); renderClearBtn();
   if(scroll && window.innerWidth < 820) document.getElementById('dayPanel').scrollIntoView({ behavior:'smooth', block:'start' });
 }
 
@@ -420,6 +454,39 @@ async function save(){
   }
 }
 
+async function cancelOne(){
+  const date = selected;
+  if(!me || !get(date, me) || isPast(date)) return;
+  try{
+    await removeItems([{ date, role: me }]);
+    if(entries[date]) delete entries[date][me];
+    draft = null; render(); toast('응답을 취소했어요');
+  }catch(e){ toast('취소하지 못했어요. 다시 눌러주세요', true); }
+}
+
+function myMonthItems(){
+  const y = view.getFullYear(), m = view.getMonth(), prefix = `${y}-${pad(m+1)}-`, t = todayStr();
+  return Object.keys(entries).filter(d => d.startsWith(prefix) && d >= t && entries[d][me]).map(date => ({ date, role: me }));
+}
+
+function askClearAll(){
+  if(!me) return;
+  const list = myMonthItems(), box = document.getElementById('confirmBox');
+  const label = `${view.getMonth()+1}월`;
+  if(!list.length){ toast(`${label}에 지울 내 응답이 없어요`); return; }
+  document.getElementById('confirmTitle').textContent = `${label} 내 응답 ${list.length}개를 지울까요?`;
+  document.getElementById('confirmText').textContent = '오늘부터 이번 달 말까지 남긴 응답이 미입력으로 돌아가요. 지난 날짜 기록은 그대로 남아요.';
+  box.classList.add('show');
+  document.getElementById('confirmYes').onclick = async () => {
+    box.classList.remove('show');
+    try{
+      await removeItems(list);
+      list.forEach(x => { if(entries[x.date]) delete entries[x.date][me]; });
+      draft = null; render(); toast(`${list.length}개 응답을 지웠어요`);
+    }catch(e){ toast('지우지 못했어요. 다시 시도해주세요', true); }
+  };
+}
+
 let toastTimer;
 function toast(msg, err){
   const t = document.getElementById('toast');
@@ -436,17 +503,21 @@ document.getElementById('days').addEventListener('click', e => {
 document.getElementById('today').addEventListener('click', e => {
   const b = e.target.closest('[data-go]'); if(b) selectDate(b.dataset.go, true);
 });
-document.getElementById('prev').onclick = () => { view = new Date(view.getFullYear(), view.getMonth()-1, 1); renderCal(); };
-document.getElementById('next').onclick = () => { view = new Date(view.getFullYear(), view.getMonth()+1, 1); renderCal(); };
+document.getElementById('prev').onclick = () => { view = new Date(view.getFullYear(), view.getMonth()-1, 1); renderCal(); renderClearBtn(); };
+document.getElementById('next').onclick = () => { view = new Date(view.getFullYear(), view.getMonth()+1, 1); renderCal(); renderClearBtn(); };
 document.getElementById('goToday').onclick = () => selectDate(todayStr());
 document.getElementById('meBtn').onclick = openRole;
+document.getElementById('clearAll').onclick = askClearAll;
+document.getElementById('confirmNo').onclick = () => document.getElementById('confirmBox').classList.remove('show');
+document.getElementById('confirmBox').addEventListener('click', e => { if(e.target.id === 'confirmBox') e.currentTarget.classList.remove('show'); });
 
 document.getElementById('dayPanel').addEventListener('click', e => {
   if(!draft) return;
   const st = e.target.closest('[data-st]'), ch = e.target.closest('[data-chip]');
-  if(st){ draft.status = st.dataset.st; draft.dirty = true; renderDay(); }
+  if(st){ draft.status = draft.status===st.dataset.st ? '' : st.dataset.st; draft.dirty = true; renderDay(); }
   else if(ch){ draft.reason = draft.reason===ch.dataset.chip ? '' : ch.dataset.chip; draft.dirty = true; renderDay(); }
   else if(e.target.id === 'saveBtn'){ save(); }
+  else if(e.target.id === 'cancelOne'){ cancelOne(); }
 });
 document.getElementById('dayPanel').addEventListener('input', e => {
   if(e.target.id === 'reason' && draft){
