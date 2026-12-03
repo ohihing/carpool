@@ -187,16 +187,17 @@
 
 <script>
 /* ===================== 설정 ===================== */
-const firebaseConfig = {
+const CONFIG = {
+  FIREBASE: {
     apiKey: "AIzaSyC0DtxF65LDcpDtjatQPsAH_kUleby-bes",
     authDomain: "carpool-5e6fe.firebaseapp.com",
     projectId: "carpool-5e6fe",
     storageBucket: "carpool-5e6fe.firebasestorage.app",
     messagingSenderId: "46942761753",
     appId: "1:46942761753:web:d1de5cc9f80d1584a28b88"
-  };
-  DRIVER_NAME: '태욱',   // 예: '민지'
-  RIDER_NAME: '수연',    // 예: '서연 대리님'
+  },
+  DRIVER_NAME: '운전자',   // 예: '민지'
+  RIDER_NAME: '탑승자',    // 예: '서연 대리님'
   DEADLINE_HOUR: 16,      // 매일 응답 마감 시각 (16 = 오후 4시)
 };
 /* ================================================= */
@@ -246,7 +247,7 @@ function combined(date){
 }
 
 /* ---------- api (Firebase Firestore) ---------- */
-const FB_VER = '11.0.2';
+const FB_VER = '13.4.0';
 let fb = null; // { db, doc, setDoc }
 
 function applyList(list){
